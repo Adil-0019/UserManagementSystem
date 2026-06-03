@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Management System</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #181c27;
+    --bg3: #1e2333;
+    --border: #2a3048;
+    --accent: #6c63ff;
+    --accent2: #4ade80;
+    --danger: #f87171;
+    --warn: #fbbf24;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --radius: 10px;
+    --admin: #818cf8;
+    --manager: #34d399;
+    --user: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .shell { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar { width: 220px; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .main { flex: 1; overflow-y: auto; }
+
+  .logo { padding: 20px 18px 16px; border-bottom: 1px solid var(--border); }
+  .logo-title { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+  .logo-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .nav { flex: 1; padding: 10px 8px; }
+  .nav-section { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; padding: 8px 10px 4px; }
+  .nav-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; color: var(--text2); transition: all .15s; border: none; background: none; width: 100%; text-align: left; }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: rgba(108,99,255,.15); color: var(--accent); }
+  .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .role-badge { margin-left: auto; font-size: 10px; padding: 1px 7px; border-radius: 20px; font-weight: 600; }
+  .role-admin { background: rgba(129,140,248,.15); color: var(--admin); }
+  .role-manager { background: rgba(52,211,153,.15); color: var(--manager); }
+  .role-user { background: rgba(96,165,250,.15); color: var(--user); }
+
+  .auth-bar { padding: 12px 18px; border-top: 1px solid var(--border); font-size: 12px; }
+  .auth-email { color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .auth-role { color: var(--text3); font-size: 11px; margin-top: 1px; }
+  .logout-btn { margin-top: 8px; width: 100%; padding: 6px; background: none; border: 1px solid var(--border); color: var(--text2); border-radius: 6px; cursor: pointer; font-size: 12px; transition: all .15s; }
+  .logout-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  .page { display: none; padding: 28px 32px; }
+  .page.active { display: block; }
+  .page-header { margin-bottom: 24px; }
+  .page-title { font-size: 20px; font-weight: 700; color: var(--text); }
+  .page-sub { font-size: 13px; color: var(--text3); margin-top: 4px; }
+
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 14px; text-transform: uppercase; letter-spacing: .5px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-grid.single { grid-template-columns: 1fr; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.span2 { grid-column: span 2; }
+  label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  input, select, textarea { background: var(--bg3); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 8px 12px; font-size: 13px; outline: none; transition: border .15s; width: 100%; font-family: inherit; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background: var(--bg3); }
+
+  .btn { padding: 8px 16px; border-radius: 7px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: all .15s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #5b52e8; }
+  .btn-success { background: rgba(74,222,128,.15); color: var(--accent2); border: 1px solid rgba(74,222,128,.3); }
+  .btn-success:hover { background: rgba(74,222,128,.25); }
+  .btn-danger { background: rgba(248,113,113,.1); color: var(--danger); border: 1px solid rgba(248,113,113,.25); }
+  .btn-danger:hover { background: rgba(248,113,113,.2); }
+  .btn-ghost { background: none; color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg3); color: var(--text); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--bg3); }
+  th { padding: 10px 14px; text-align: left; color: var(--text3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+  td { padding: 10px 14px; border-top: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  .td-actions { display: flex; gap: 6px; }
+
+  .res-panel { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .res-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .res-status { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 20px; }
+  .res-status.ok { background: rgba(74,222,128,.15); color: var(--accent2); }
+  .res-status.err { background: rgba(248,113,113,.1); color: var(--danger); }
+  .res-status.pending { background: rgba(251,191,36,.1); color: var(--warn); }
+  .res-body { padding: 14px; font-family: 'Courier New', monospace; font-size: 12px; color: var(--text2); white-space: pre-wrap; max-height: 280px; overflow-y: auto; line-height: 1.6; }
+  .res-label { font-size: 11px; color: var(--text3); }
+
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); }
+  .login-card { width: 380px; background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 32px; }
+  .login-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .login-sub { font-size: 13px; color: var(--text3); margin-bottom: 24px; }
+  .login-field { margin-bottom: 14px; }
+  .login-btn { width: 100%; padding: 10px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 6px; transition: background .15s; }
+  .login-btn:hover { background: #5b52e8; }
+  .quick-logins { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px; }
+  .quick-title { font-size: 11px; color: var(--text3); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .quick-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .quick-btn { flex: 1; min-width: 80px; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: none; cursor: pointer; font-size: 12px; font-weight: 500; transition: all .15s; }
+  .quick-btn.qa { color: var(--admin); border-color: rgba(129,140,248,.3); }
+  .quick-btn.qa:hover { background: rgba(129,140,248,.1); }
+  .quick-btn.qm { color: var(--manager); border-color: rgba(52,211,153,.3); }
+  .quick-btn.qm:hover { background: rgba(52,211,153,.1); }
+  .quick-btn.qu { color: var(--user); border-color: rgba(96,165,250,.3); }
+  .quick-btn.qu:hover { background: rgba(96,165,250,.1); }
+
+  .alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
+  .alert-err { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.2); color: var(--danger); }
+  .alert-ok { background: rgba(74,222,128,.1); border: 1px solid rgba(74,222,128,.2); color: var(--accent2); }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
+  .stat-val { font-size: 28px; font-weight: 700; margin-top: 4px; }
+  .stat-val.admin { color: var(--admin); }
+  .stat-val.manager { color: var(--manager); }
+  .stat-val.user { color: var(--user); }
+
+  .task-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .task-item:last-child { border-bottom: none; }
+  .task-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 5px; }
+  .task-title { font-size: 13px; font-weight: 500; }
+  .task-desc { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .token-box { background: var(--bg3); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; font-family: monospace; font-size: 11px; color: var(--accent); word-break: break-all; line-height: 1.5; }
+
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--text3); font-size: 13px; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .inline-badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 600; display: inline-block; }
+</style>
+</head>
+<body>
+
+<div id="loginPage" class="login-wrap">
+  <div class="login-card">
+    <div class="login-title">User Management</div>
+    <div class="login-sub">Sign in to your account</div>
+    <div id="loginAlert"></div>
+    <div class="login-field">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="admin@example.com" />
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" />
+    </div>
+    <button class="login-btn" onclick="doLogin()">Sign In</button>
+    <div class="quick-logins">
+      <div class="quick-title">Quick Login</div>
+      <div class="quick-btns">
+        <button class="quick-btn qa" onclick="quickLogin('')">Admin</button>
+        <button class="quick-btn qm" onclick="quickLogin('')">Manager</button>
+        <button class="quick-btn qu" onclick="quickLogin('')">User</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="appShell" class="shell" style="display:none">
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-title">UMS Dashboard</div>
+      <div class="logo-sub">User Management System</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Overview</div>
+      <button class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+
+      <div class="nav-section" id="adminNav" style="display:none">Admin</div>
+      <button class="nav-item" onclick="showPage('createUser')" id="nav-createUser" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        Create User
+      </button>
+      <button class="nav-item" onclick="showPage('allUsers')" id="nav-allUsers" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        All Users
+      </button>
+
+      <div class="nav-section" id="managerNav" style="display:none">Manager</div>
+      <button class="nav-item" onclick="showPage('createUser')" id="nav-mgr-createUser" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        Create User
+      </button>
+      <button class="nav-item" onclick="showPage('managerUsers')" id="nav-managerUsers" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        View Users
+      </button>
+      <button class="nav-item" onclick="showPage('assignTask')" id="nav-assignTask" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Assign Task
+      </button>
+
+      <div class="nav-section">Account</div>
+      <button class="nav-item" onclick="showPage('profile')" id="nav-profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        My Profile
+      </button>
+      <button class="nav-item" onclick="showPage('myTasks')" id="nav-myTasks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        My Tasks
+      </button>
+    </nav>
+    <div class="auth-bar">
+      <div class="auth-email" id="sidebarEmail">—</div>
+      <div class="auth-role" id="sidebarRole">—</div>
+      <button class="logout-btn" onclick="logout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title">Dashboard</div>
+        <div class="page-sub">System overview</div>
+      </div>
+      <div class="stats" id="statsRow">
+        <div class="stat"><div class="stat-label">Admins</div><div class="stat-val admin" id="statAdmin">—</div></div>
+        <div class="stat"><div class="stat-label">Managers</div><div class="stat-val manager" id="statManager">—</div></div>
+        <div class="stat"><div class="stat-label">Users</div><div class="stat-val user" id="statUser">—</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">JWT Token</div>
+        <div class="token-box" id="tokenDisplay">Not logged in</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Logged in as</div>
+        <div id="dashProfile" style="font-size:13px; color:var(--text2)">—</div>
+      </div>
+    </div>
+
+    <!-- CREATE USER (Admin + Manager) -->
+    <div class="page" id="page-createUser">
+      <div class="page-header">
+        <div class="page-title">Create User</div>
+        <div class="page-sub" id="createUserSub">Fill in the details below</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start">
+        <div class="card">
+          <div class="card-title">New User Details</div>
+          <div id="createAlert"></div>
+          <div class="form-grid">
+            <div class="field"><label>Full Name</label><input id="cu_name" placeholder="Jane Doe"/></div>
+            <div class="field"><label>Email</label><input id="cu_email" type="email" placeholder="jane@example.com"/></div>
+            <div class="field"><label>Password</label><input id="cu_password" type="password" placeholder="Min 8 chars, upper+lower+digit"/></div>
+            <div class="field"><label>Role</label>
+              <select id="cu_role">
+                <option value="User">User</option>
+                <option value="Manager" id="opt_manager">Manager</option>
+                <option value="Admin" id="opt_admin">Admin</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="createUser()">Create User</button>
+            <button class="btn btn-ghost" onclick="clearCreateForm()">Clear</button>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Response</div>
+            <div class="res-panel" id="createRes">
+              <div class="res-header"><span class="res-label">Waiting…</span><span class="res-status pending">—</span></div>
+              <div class="res-body">Submit the form to see the response</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALL USERS (Admin) -->
+    <div class="page" id="page-allUsers">
+      <div class="page-header" style="display:flex; align-items:center; justify-content:space-between">
+        <div>
+          <div class="page-title">All Users</div>
+          <div class="page-sub">Manage every account in the system</div>
+        </div>
+        <button class="btn btn-ghost" onclick="loadAllUsers()">↻ Refresh</button>
+      </div>
+      <div id="allUsersAlert"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Roles</th><th>Actions</th></tr></thead>
+          <tbody id="allUsersBody"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MANAGER: VIEW USERS -->
+    <div class="page" id="page-managerUsers">
+      <div class="page-header" style="display:flex; align-items:center; justify-content:space-between">
+        <div>
+          <div class="page-title">Users</div>
+          <div class="page-sub">View all users in the system</div>
+        </div>
+        <button class="btn btn-ghost" onclick="loadManagerUsers()">↻ Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Roles</th><th>Tasks</th></tr></thead>
+          <tbody id="managerUsersBody"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ASSIGN TASK (Manager) -->
+    <div class="page" id="page-assignTask">
+      <div class="page-header">
+        <div class="page-title">Assign Task</div>
+        <div class="page-sub">Assign a task to a user</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start">
+        <div class="card">
+          <div class="card-title">Task Details</div>
+          <div id="taskAlert"></div>
+          <div class="form-grid single">
+            <div class="field"><label>Assign to User (ID)</label><input id="task_userId" placeholder="e.g. 3"/></div>
+            <div class="field"><label>Task Title</label><input id="task_title" placeholder="e.g. Write unit tests"/></div>
+            <div class="field"><label>Description</label><textarea id="task_desc" rows="3" placeholder="Describe the task…"></textarea></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="assignTask()">Assign Task</button>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Response</div>
+            <div class="res-panel" id="taskRes">
+              <div class="res-header"><span class="res-label">Waiting…</span><span class="res-status pending">—</span></div>
+              <div class="res-body">Submit the form to see the response</div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:0">
+            <div class="card-title">View User Tasks</div>
+            <div style="display:flex; gap:8px">
+              <input id="viewTaskUserId" placeholder="User ID" style="flex:1"/>
+              <button class="btn btn-ghost" onclick="viewUserTasks()">View</button>
+            </div>
+            <div id="viewTasksResult" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="page" id="page-profile">
+      <div class="page-header">
+        <div class="page-title">My Profile</div>
+        <div class="page-sub">Your account details</div>
+      </div>
+      <div style="max-width:480px">
+        <div class="card" id="profileCard">
+          <div class="empty">Loading profile…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MY TASKS -->
+    <div class="page" id="page-myTasks">
+      <div class="page-header">
+        <div class="page-title">My Tasks</div>
+        <div class="page-sub">Tasks assigned to you</div>
+      </div>
+      <div class="card" id="myTasksCard">
+        <div class="empty">Loading tasks…</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const BASE = 'http://localhost:8080';
+let token = null;
+let currentUser = null;
+let currentRoles = [];
+
+function roleClass(r) {
+  if (r === 'Admin') return 'role-admin';
+  if (r === 'Manager') return 'role-manager';
+  return 'role-user';
+}
+
+function roleBadge(name) {
+  return `<span class="inline-badge ${roleClass(name)}">${name}</span>`;
+}
+
+async function api(method, path, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const res = await fetch(BASE + path, opts);
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = text; }
+    return { status: res.status, data, ok: res.ok };
+  } catch(e) {
+    return { status: 0, data: { error: 'Cannot connect to server at ' + BASE }, ok: false };
+  }
+}
+
+function showRes(panelId, status, data) {
+  const panel = document.getElementById(panelId);
+  const ok = status >= 200 && status < 300;
+  const cls = status === 0 ? 'err' : ok ? 'ok' : 'err';
+  const label = status === 0 ? 'Network Error' : status + ' ' + (ok ? 'OK' : 'Error');
+  panel.innerHTML = `
+    <div class="res-header">
+      <span class="res-label">Response</span>
+      <span class="res-status ${cls}">${label}</span>
+    </div>
+    <div class="res-body">${JSON.stringify(data, null, 2)}</div>`;
+}
+
+function setAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  if (!msg) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+}
+
+function quickLogin(email, pass) {
+  document.getElementById('loginEmail').value = email;
+  document.getElementById('loginPassword').value = pass;
+  doLogin();
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPassword').value;
+  if (!email || !pass) { setAlert('loginAlert','Please enter email and password','err'); return; }
+  const r = await api('POST', '/auth/login', { email, password: pass });
+  if (r.ok && r.data.token) {
+    token = r.data.token;
+    await loadCurrentUser(email);
+    showApp();
+  } else {
+    setAlert('loginAlert', r.data.error || JSON.stringify(r.data), 'err');
+  }
+}
+
+async function loadCurrentUser(email) {
+  const r = await api('GET', '/user/profile');
+  if (r.ok) {
+    currentUser = r.data;
+    currentRoles = (r.data.roles || []).map(x => x.name);
+  } else {
+    currentUser = { email, name: email, roles: [] };
+    currentRoles = [];
+  }
+}
+
+function showApp() {
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('appShell').style.display = 'flex';
+  const roles = currentRoles;
+  const isAdmin = roles.includes('Admin');
+  const isManager = roles.includes('Manager');
+  document.getElementById('sidebarEmail').textContent = currentUser?.email || '—';
+  document.getElementById('sidebarRole').textContent = roles.join(', ') || 'User';
+  document.getElementById('tokenDisplay').textContent = token;
+  document.getElementById('dashProfile').textContent =
+    `${currentUser?.name} (${currentUser?.email}) — Roles: ${roles.join(', ') || 'User'}`;
+
+  // Show/hide nav items
+  if (isAdmin) {
+    document.getElementById('adminNav').style.display = '';
+    document.getElementById('nav-createUser').style.display = 'flex';
+    document.getElementById('nav-allUsers').style.display = 'flex';
+    document.getElementById('opt_admin').style.display = '';
+    document.getElementById('opt_manager').style.display = '';
+    document.getElementById('createUserSub').textContent = 'Create users with any role — Admin, Manager, or User';
+    loadStats();
+  }
+  if (isManager) {
+    document.getElementById('managerNav').style.display = '';
+    document.getElementById('nav-mgr-createUser').style.display = 'flex';
+    document.getElementById('nav-managerUsers').style.display = 'flex';
+    document.getElementById('nav-assignTask').style.display = 'flex';
+    if (!isAdmin) {
+      document.getElementById('opt_admin').style.display = 'none';
+      document.getElementById('opt_manager').style.display = 'none';
+      document.getElementById('createUserSub').textContent = 'Managers can only create users with the User role';
+    }
+  }
+  showPage('dashboard');
+}
+
+async function loadStats() {
+  const r = await api('GET', '/admin/users');
+  if (!r.ok) return;
+  const users = r.data;
+  let a=0,m=0,u=0;
+  users.forEach(usr => {
+    const roles = (usr.roles||[]).map(x=>x.name);
+    if (roles.includes('Admin')) a++;
+    else if (roles.includes('Manager')) m++;
+    else u++;
+  });
+  document.getElementById('statAdmin').textContent = a;
+  document.getElementById('statManager').textContent = m;
+  document.getElementById('statUser').textContent = u;
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const page = document.getElementById('page-' + name);
+  if (page) page.classList.add('active');
+  const nav = document.getElementById('nav-' + name);
+  if (nav) nav.classList.add('active');
+  if (name === 'allUsers') loadAllUsers();
+  if (name === 'managerUsers') loadManagerUsers();
+  if (name === 'profile') loadProfile();
+  if (name === 'myTasks') loadMyTasks();
+}
+
+async function createUser() {
+  const name = document.getElementById('cu_name').value.trim();
+  const email = document.getElementById('cu_email').value.trim();
+  const password = document.getElementById('cu_password').value;
+  const role = document.getElementById('cu_role').value;
+  setAlert('createAlert','','err');
+  if (!name||!email||!password) { setAlert('createAlert','All fields are required','err'); return; }
+  const isAdmin = currentRoles.includes('Admin');
+  const endpoint = isAdmin ? '/admin/users' : '/manager/users';
+  const r = await api('POST', endpoint, { name, email, password, roles: [role] });
+  showRes('createRes', r.status, r.data);
+  if (r.ok) {
+    setAlert('createAlert', `✓ User "${r.data.name}" created successfully`, 'ok');
+    clearCreateForm();
+    if (isAdmin) loadStats();
+  } else {
+    setAlert('createAlert', r.data?.error || r.data?.message || JSON.stringify(r.data), 'err');
+  }
+}
+
+function clearCreateForm() {
+  ['cu_name','cu_email','cu_password'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('cu_role').value='User';
+}
+
+async function loadAllUsers() {
+  const r = await api('GET', '/admin/users');
+  const tbody = document.getElementById('allUsersBody');
+  if (!r.ok) { tbody.innerHTML=`<tr><td colspan="5" class="empty">Error: ${r.data?.error||r.status}</td></tr>`; return; }
+  if (!r.data.length) { tbody.innerHTML='<tr><td colspan="5" class="empty">No users found</td></tr>'; return; }
+  tbody.innerHTML = r.data.map(u => `
+    <tr>
+      <td style="color:var(--text3)">${u.id}</td>
+      <td style="font-weight:500">${u.name}</td>
+      <td style="color:var(--text2)">${u.email}</td>
+      <td>${(u.roles||[]).map(r=>roleBadge(r.name)).join(' ')}</td>
+      <td><div class="td-actions">
+        <button class="btn btn-ghost" style="padding:4px 10px; font-size:12px" onclick="assignRolePrompt(${u.id},'${u.name}')">+ Role</button>
+        <button class="btn btn-danger" style="padding:4px 10px; font-size:12px" onclick="deleteUser(${u.id},'${u.name}')">Delete</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+async function deleteUser(id, name) {
+  if (!confirm(`Delete user "${name}" (ID: ${id})?`)) return;
+  const r = await api('DELETE', `/admin/users/${id}`);
+  setAlert('allUsersAlert', r.ok ? `✓ User "${name}" deleted` : (r.data?.error||'Error deleting user'), r.ok?'ok':'err');
+  loadAllUsers();
+  loadStats();
+}
+
+async function assignRolePrompt(id, name) {
+  const role = prompt(`Assign role to "${name}":\nType: Admin, Manager, or User`);
+  if (!role) return;
+  const r = await api('POST', `/admin/users/${id}/roles`, [role.trim()]);
+  setAlert('allUsersAlert', r.ok ? `✓ Role "${role}" assigned to "${name}"` : (r.data?.error||'Error'), r.ok?'ok':'err');
+  loadAllUsers();
+}
+
+async function loadManagerUsers() {
+  const r = await api('GET', '/manager/users');
+  const tbody = document.getElementById('managerUsersBody');
+  if (!r.ok) { tbody.innerHTML=`<tr><td colspan="5" class="empty">Error: ${r.data?.error||r.status}</td></tr>`; return; }
+  if (!r.data.length) { tbody.innerHTML='<tr><td colspan="5" class="empty">No users found</td></tr>'; return; }
+  tbody.innerHTML = r.data.map(u => `
+    <tr>
+      <td style="color:var(--text3)">${u.id}</td>
+      <td style="font-weight:500">${u.name}</td>
+      <td style="color:var(--text2)">${u.email}</td>
+      <td>${(u.roles||[]).map(r=>roleBadge(r.name)).join(' ')}</td>
+      <td><button class="btn btn-ghost" style="padding:4px 10px; font-size:12px" onclick="document.getElementById('task_userId').value='${u.id}';showPage('assignTask')">Assign Task</button></td>
+    </tr>`).join('');
+}
+
+async function assignTask() {
+  const userId = document.getElementById('task_userId').value.trim();
+  const title = document.getElementById('task_title').value.trim();
+  const description = document.getElementById('task_desc').value.trim();
+  setAlert('taskAlert','','err');
+  if (!userId||!title) { setAlert('taskAlert','User ID and Task Title are required','err'); return; }
+  const r = await api('POST', `/manager/users/${userId}/tasks`, { title, description });
+  showRes('taskRes', r.status, r.data);
+  if (r.ok) {
+    setAlert('taskAlert', `✓ Task "${title}" assigned successfully`, 'ok');
+    document.getElementById('task_title').value='';
+    document.getElementById('task_desc').value='';
+  } else {
+    setAlert('taskAlert', r.data?.error||JSON.stringify(r.data), 'err');
+  }
+}
+
+async function viewUserTasks() {
+  const userId = document.getElementById('viewTaskUserId').value.trim();
+  if (!userId) return;
+  const r = await api('GET', `/manager/users/${userId}/tasks`);
+  const el = document.getElementById('viewTasksResult');
+  if (!r.ok) { el.innerHTML=`<div class="alert alert-err">${r.data?.error||'Error'}</div>`; return; }
+  if (!r.data.length) { el.innerHTML='<div style="color:var(--text3);font-size:13px">No tasks assigned yet</div>'; return; }
+  el.innerHTML = r.data.map(t=>`
+    <div class="task-item">
+      <div class="task-dot"></div>
+      <div><div class="task-title">${t.title||'Untitled'}</div><div class="task-desc">${t.description||''}</div></div>
+    </div>`).join('');
+}
+
+async function loadProfile() {
+  const r = await api('GET', '/user/profile');
+  const card = document.getElementById('profileCard');
+  if (!r.ok) { card.innerHTML=`<div class="empty">Error loading profile</div>`; return; }
+  const u = r.data;
+  const initials = (u.name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  card.innerHTML = `
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px">
+      <div style="width:48px; height:48px; border-radius:50%; background:rgba(108,99,255,.2); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:16px; color:var(--accent); flex-shrink:0">${initials}</div>
+      <div>
+        <div style="font-size:16px; font-weight:600">${u.name}</div>
+        <div style="font-size:13px; color:var(--text3)">${u.email}</div>
+      </div>
+    </div>
+    <hr class="divider">
+    <table style="width:100%; font-size:13px">
+      <tr><td style="color:var(--text3); padding:5px 0">User ID</td><td style="text-align:right; color:var(--text2)">${u.id}</td></tr>
+      <tr><td style="color:var(--text3); padding:5px 0">Roles</td><td style="text-align:right">${(u.roles||[]).map(r=>roleBadge(r.name)).join(' ')}</td></tr>
+    </table>`;
+}
+
+async function loadMyTasks() {
+  const r = await api('GET', '/user/tasks');
+  const card = document.getElementById('myTasksCard');
+  if (!r.ok) { card.innerHTML=`<div class="empty">Error loading tasks</div>`; return; }
+  if (!r.data.length) { card.innerHTML='<div class="empty">No tasks assigned to you yet</div>'; return; }
+  card.innerHTML = r.data.map(t=>`
+    <div class="task-item">
+      <div class="task-dot"></div>
+      <div><div class="task-title">${t.title||'Untitled'}</div><div class="task-desc">${t.description||''}</div></div>
+    </div>`).join('');
+}
+
+function logout() {
+  token = null; currentUser = null; currentRoles = [];
+  document.getElementById('appShell').style.display = 'none';
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPassword').value = '';
+  setAlert('loginAlert','','err');
+  ['adminNav','nav-createUser','nav-allUsers','managerNav','nav-mgr-createUser','nav-managerUsers','nav-assignTask']
+    .forEach(id => document.getElementById(id).style.display='none');
+}
+
+document.getElementById('loginPassword').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
